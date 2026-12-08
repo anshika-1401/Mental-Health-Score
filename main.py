@@ -1,0 +1,61 @@
+import joblib
+import pandas as pd
+from fastapi import FastAPI
+from pydantic import BaseModel,Field
+from typing import Literal # to make the custom datatype
+from fastapi.middleware.cors import CORSMiddleware
+model = joblib.load('Student_Mental_Health_Model.pkl')
+app = FastAPI()
+app.add_middleware(
+     CORSMiddleware,
+     allow_origins=["*"],
+     allow_methods=["*"],
+     allow_headers=["*"],
+)
+#A first pydantic model
+class StudentData(BaseModel): #making validation
+      age      :             int =Field(...,ge=10,le=100)
+      gender     :                Literal['Male','Female']  
+      country     :             str    
+      academic_Level:              Literal['Undergraduate', 'Graduate', 'High School']    
+      Most_Used_Platform :         Literal['Facebook',  'LinkedIn', 'Instagram',  'Snapchat',   'Twitter',   'YouTube',
+                                              'TikTok',      'LINE', 'KakaoTalk', 'VKontakte',  'WhatsApp',    'WeChat']   
+      Purpose_Of_Use      :        Literal['Networking', 'Education', 'Entertainment', 'News']   
+      Avg_Daily_Usage_Hours :     float=Field(...,ge=0,le=24)
+      Daily_Unlocks          :     int =Field(...,ge=0)
+      Study_Hours             :    float=Field(...,ge=0,le=24)
+      Physical_Activity_Hours  :   float=Field(...,ge=0,le=24)
+      Sleep_Hours_Per_Night      : float=Field(...,ge=0,le=24)
+      Stress_Level               : Literal['Medium', 'Low', 'Very High', 'High']  
+#describe what we send back
+class PredictionResponse(BaseModel):
+     predicted_mental_health_score:float
+
+
+
+@app.get('/')
+def greet():
+    return{'Hello'}
+top_countries=['Other','India','USA','Canada','Australia','UK','Germany','Mexico','Turkey','France']
+@app.post('/predict',response_model=PredictionResponse)
+def predict(data: StudentData):
+    country_group= data.country if data.country in top_countries else "Other"
+    input_row=pd.DataFrame([{
+        'Age'           :data.age,
+        'Gender'         :data.gender,
+        'Country'        :data.country,
+        'Academic_Level' :data.academic_Level,
+        'Most_Used_Platform' :data.Most_Used_Platform,
+        'Purpose_Of_Use':data.Purpose_Of_Use,
+        'Avg_Daily_Usage_Hours':data.Avg_Daily_Usage_Hours,
+        'Daily_Unlocks':data.Daily_Unlocks,
+        'Study_Hours':data.Study_Hours,
+        'Physical_Activity_Hours':data.Physical_Activity_Hours,
+        'Sleep_Hours_Per_Night':data.Sleep_Hours_Per_Night,
+        'Stress_Level':data.Stress_Level,
+        'Grouped Country' :country_group
+        
+        
+    }])
+    prediction=model.predict(input_row)[0]#0 isiliye lagaya kyukii hame dataframe mei sei 0th index pei sei values chahiye
+    return PredictionResponse(predicted_mental_health_score=round(float(prediction),2))
