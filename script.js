@@ -1,5 +1,5 @@
 // Change this if your server runs on another port (e.g. uvicorn main:app --port 2200)
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://mental-health-score-1-6l2z.onrender.com";
 
 const countries = ["India","USA","Canada","Australia","UK","Germany","Mexico","Turkey","France","Brazil","China","Japan",
   "South Korea","Russia","Italy","Spain","Netherlands","Sweden","Norway","Denmark","Switzerland","Pakistan","Bangladesh",
